@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container">
+    <h2>داشبورد مدیریت</h2>
+    <div class="card">
+        <div class="card-header">
+            پزشکان منتظر تایید
+        </div>
+        <div class="card-body">
+            {% for doctor in pending_doctors %}
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h5>{{ doctor.user.get_full_name }}</h5>
+                    <p>تخصص: {{ doctor.specializations.all|join:", " }}</p>
+                </div>
+                <a href="{% url 'verify_doctor_detail' doctor.user.id %}" class="btn btn-sm btn-primary">بررسی</a>
+            </div>
+            {% empty %}
+            <p>هیچ پزشک جدیدی برای تایید وجود ندارد</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

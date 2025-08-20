@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0">تاریخچه ویزیت‌ها</h4>
+            </div>
+            <div class="card-body">
+                {% if histories %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>تاریخ ویزیت</th>
+                                <th>{% if user.user_type == 'PATIENT' %}پزشک{% else %}بیمار{% endif %}</th>
+                                <th>تشخیص</th>
+                                <th>نسخه</th>
+                                <th>جزئیات</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for history in histories %}
+                            <tr>
+                                <td>{{ history.appointment.appointment_time|date }}</td>
+                                <td>
+                                    {% if user.user_type == 'PATIENT' %}
+                                        {{ history.appointment.doctor.user.get_full_name }}
+                                    {% else %}
+                                        {{ history.appointment.patient.get_full_name }}
+                                    {% endif %}
+                                </td>
+                                <td>{{ history.diagnosis|truncatechars:50 }}</td>
+                                <td>{{ history.prescription|truncatechars:50 }}</td>
+                                <td>
+                                    <a href="#" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-info-circle"></i> مشاهده
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="alert alert-info text-center">
+                    هیچ سابقه ویزیتی ثبت نشده است
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

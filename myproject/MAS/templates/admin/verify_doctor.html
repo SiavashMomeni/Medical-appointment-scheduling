@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0">پزشکان منتظر تأیید</h4>
+            </div>
+            <div class="card-body">
+                {% if doctors %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>نام پزشک</th>
+                                <th>تخصص</th>
+                                <th>شماره پروانه</th>
+                                <th>تاریخ ثبت‌نام</th>
+                                <th>عملیات</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for doctor in doctors %}
+                            <tr>
+                                <td>{{ doctor.user.get_full_name }}</td>
+                                <td>{{ doctor.specializations.all|join:", " }}</td>
+                                <td>{{ doctor.license_number }}</td>
+                                <td>{{ doctor.user.date_joined|date }}</td>
+                                <td>
+                                    <a href="{% url 'verify_doctor_detail' doctor.user.id %}" 
+                                       class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-eye"></i> بررسی
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="alert alert-info text-center">
+                    هیچ پزشک جدیدی برای تأیید وجود ندارد
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container">
+    <h2>داشبورد بیمار</h2>
+    <a href="{% url 'MAS:book_appointment' %}" class="btn btn-primary mb-3">نوبت جدید</a>
+    <div class="list-group">
+        {% for appt in appointments %}
+        <div class="list-group-item">
+            <h5>پزشک: {{ appt.doctor.user.get_full_name }}</h5>
+            <p>تاریخ: {{ appt.appointment_time|date }} ساعت {{ appt.appointment_time|time }}</p>
+            <p>وضعیت: {{ appt.get_status_display }}</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
