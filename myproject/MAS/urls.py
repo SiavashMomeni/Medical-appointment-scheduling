@@ -14,7 +14,9 @@ urlpatterns  = [
     path('appointments/', views.AppointmentListView.as_view(), name='appointment_list'),
     
     # پزشکان
-    path('doctor/schedule/', views.ScheduleUpdateView.as_view(), name='set_schedule'),
+    path('doctor/schedule/', views.ScheduleListCreateView.as_view(), name='set_schedule'),
+    path('schedule/<int:pk>/edit/', views.ScheduleUpdateView.as_view(), name='edit_schedule'),
+    path('schedule/<int:pk>/delete/', views.ScheduleDeleteView.as_view(), name='delete_schedule'),
     
     # مدیر سیستم
     path('admin/doctors/', views.PendingDoctorsListView.as_view(), name='pending_doctors'),

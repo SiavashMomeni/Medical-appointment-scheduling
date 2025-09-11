@@ -1,44 +1,55 @@
 # services/appointment_service.py
 from django.utils import timezone
-from datetime import timedelta
+from datetime import datetime, timedelta
 from django.core.exceptions import ValidationError
+from .models import Schedule, Appointment
+
 
 class AppointmentService:
     @staticmethod
     def book_appointment(patient, doctor, requested_time):
-        # Check if doctor is available at requested time
-        available_slots = ScheduleService.get_available_slots(doctor, requested_time.date())
+        # پیدا کردن روز هفته از تاریخ درخواستی
+        day_of_week = requested_time.strftime('%w')  # '0' یکشنبه، '1' دوشنبه، ..., '6' شنبه
         
-        if requested_time not in available_slots:
-            raise ValidationError("Requested time is not available")
-        
-        # Check if patient already has an appointment at this time
-        existing_appointments = Appointment.objects.filter(
-            patient=patient,
-            appointment_time__date=requested_time.date()
+        # پیدا کردن برنامه زمانی پزشک برای روز مورد نظر
+        schedules = Schedule.objects.filter(
+            doctor=doctor,
+            day_of_week=day_of_week
         )
         
-        if existing_appointments.exists():
-            raise ValidationError("You already have an appointment on this day")
+        if not schedules.exists():
+            raise ValidationError("پزشک مورد نظر در این روز برنامه‌ای ندارد.")
         
-        # Create appointment
-        schedule = Schedule.objects.get(
-            doctor=doctor,
-            day_of_week=requested_time.weekday(),
-            start_time__lte=requested_time.time(),
-            end_time__gte=(requested_time + timedelta(minutes=doctor.schedule_set.first().duration_per_visit)).time()
-        )
+        # پیدا کردن برنامه زمانی مناسب برای زمان درخواستی
+        schedule = None
+        for s in schedules:
+            if (s.start_time <= requested_time.time() and 
+                s.end_time >= (requested_time + timedelta(minutes=s.duration_per_visit)).time()):
+                schedule = s
+                break
         
-        appointment = Appointment.objects.create(
-            patient=patient,
+        if not schedule:
+            raise ValidationError("زمان انتخاب شده خارج از برنامه زمانی پزشک است.")
+        
+        # بررسی اینکه آیا زمان انتخاب شده قبلاً رزرو شده است
+        conflicting_appointments = Appointment.objects.filter(
             doctor=doctor,
-            schedule=schedule,
             appointment_time=requested_time,
-            status='CONFIRMED'
+            status__in=['pending', 'confirmed']
         )
         
-        # Send notification
-        NotificationService.send_appointment_confirmation(patient, appointment)
+        if conflicting_appointments.exists():
+            raise ValidationError("این زمان قبلاً رزرو شده است. لطفاً زمان دیگری انتخاب کنید.")
+        
+        # ایجاد نوبت جدید با اختصاص schedule
+        appointment = Appointment(
+            patient=patient,
+            doctor=doctor,
+            appointment_time=requested_time,
+            schedule=schedule,  # این خط اضافه شده
+            status='pending'
+        )
+        appointment.save()
         
         return appointment
 
@@ -46,24 +57,38 @@ class AppointmentService:
 class ScheduleService:
     @staticmethod
     def get_available_slots(doctor, date):
-        day_of_week = date.weekday()
-        schedules = Schedule.objects.filter(doctor=doctor, day_of_week=day_of_week)
+        """
+        دریافت زمان‌های خالی پزشک در تاریخ مشخص
+        """
+        # دریافت برنامه زمانی پزشک در آن تاریخ
+        schedules = Schedule.objects.filter(
+            doctor=doctor,
+            day_of_week=date.strftime('%w')  # یا منطق مشابه برای تطبیق روز
+        )
         
+        # دریافت نوبت‌های رزرو شده در آن تاریخ
+        appointments = Appointment.objects.filter(
+            doctor=doctor,
+            appointment_time__date=date,
+            status__in=['pending', 'confirmed']
+        )
+        
+        # تولید زمان‌های ممکن و فیلتر کردن زمان‌های occupied
         available_slots = []
-        
         for schedule in schedules:
+            # استفاده از datetime که import شده
             current_time = datetime.combine(date, schedule.start_time)
             end_time = datetime.combine(date, schedule.end_time)
             
-            while current_time + timedelta(minutes=schedule.duration_per_visit) <= end_time:
-                # Check if this slot is already booked
-                conflicting_appointments = Appointment.objects.filter(
-                    doctor=doctor,
-                    appointment_time=current_time,
-                    status__in=['CONFIRMED', 'PENDING']
+            
+            while current_time < end_time:
+                # چک کردن آیا این زمان قبلاً رزرو شده
+                is_occupied = any(
+                    apt.appointment_time.time() == current_time.time()
+                    for apt in appointments
                 )
                 
-                if not conflicting_appointments.exists():
+                if not is_occupied:
                     available_slots.append(current_time)
                 
                 current_time += timedelta(minutes=schedule.duration_per_visit)

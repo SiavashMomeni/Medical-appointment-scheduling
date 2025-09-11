@@ -1,0 +1,39 @@
+<!-- doctors/schedule_form.html -->
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-6 offset-md-3">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0">ویرایش برنامه زمانی</h4>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">روز هفته</label>
+                        {{ form.day_of_week }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">مدت زمان هر ویزیت (دقیقه)</label>
+                        {{ form.duration_per_visit }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">ساعت شروع</label>
+                        {{ form.start_time }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">ساعت پایان</label>
+                        {{ form.end_time }}
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-save"></i> ذخیره تغییرات
+                    </button>
+                    <a href="{% url 'MAS:set_schedule' %}" class="btn btn-secondary">انصراف</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

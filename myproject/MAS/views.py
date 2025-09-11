@@ -1,11 +1,16 @@
 from django.shortcuts import render, redirect
+from django.utils.dateparse import parse_datetime
 from django.views.generic import CreateView, ListView, UpdateView
 from django.contrib.auth.views import LoginView, LogoutView
 from django.urls import reverse_lazy
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.views import View
 from django.utils import timezone
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.utils.dateparse import parse_datetime
+from django.core.exceptions import ValidationError
+from django.http import HttpResponseRedirect
 from .models import User, Appointment, Schedule, Doctor, MedicalHistory
 from .forms import UserRegistrationForm, AppointmentForm, ScheduleForm, DoctorVerificationForm
 from .services import AppointmentService
@@ -35,24 +40,38 @@ class AppointmentCreateView(LoginRequiredMixin, CreateView):
     form_class = AppointmentForm
     template_name = 'appointments/book.html'
     success_url = reverse_lazy('MAS:appointment_list')
-    
+
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
         kwargs['user'] = self.request.user
         return kwargs
-    
+
     def form_valid(self, form):
-        form.instance.patient = self.request.user
+        # اگر کاربر فقط تاریخ و پزشک را انتخاب کرده و زمان را انتخاب نکرده
+        if not form.cleaned_data.get('appointment_time'):
+            form.add_error('appointment_time', 'لطفاً یک زمان انتخاب کنید')
+            return self.form_invalid(form)
+        
+        from django.utils.dateparse import parse_datetime
+        requested_time = parse_datetime(form.cleaned_data['appointment_time'])
+
         try:
+            # استفاده از سرویس برای ایجاد نوبت
             appointment = AppointmentService.book_appointment(
                 self.request.user,
                 form.cleaned_data['doctor'],
-                form.cleaned_data['appointment_time']
+                requested_time
             )
-            return super().form_valid(form)
+            # تنظیم object برای CreateView
+            self.object = appointment
+            return HttpResponseRedirect(self.get_success_url())
         except ValidationError as e:
             form.add_error(None, e)
             return self.form_invalid(form)
+    
+    # جلوگیری از ذخیره خودکار فرم (چون ما خودمان نوبت را ایجاد می‌کنیم)
+    def form_save(self, form, commit=True):
+        return None
 
 class AppointmentListView(LoginRequiredMixin, ListView):
     model = Appointment
@@ -65,6 +84,17 @@ class AppointmentListView(LoginRequiredMixin, ListView):
         elif self.request.user.user_type == 'DOCTOR':
             return Appointment.objects.filter(doctor=self.request.user.doctor)
         return Appointment.objects.none()
+class AppointmentUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
+    model = Appointment
+    fields = ['status', 'notes']
+    template_name = 'appointments/manage.html'
+    success_url = reverse_lazy('MAS:doctor_dashboard')
+
+    def test_func(self):
+        return self.request.user.user_type == 'DOCTOR'
+
+    def get_queryset(self):
+        return Appointment.objects.filter(doctor=self.request.user.doctor)    
 
 class DoctorDashboardView(LoginRequiredMixin, UserPassesTestMixin, ListView):
     model = Appointment
@@ -82,18 +112,57 @@ class DoctorDashboardView(LoginRequiredMixin, UserPassesTestMixin, ListView):
             status__in=['CONFIRMED', 'PENDING']
         ).order_by('appointment_time')
 
+class ScheduleListCreateView(LoginRequiredMixin, UserPassesTestMixin, View):
+    template_name = 'doctors/schedule.html'
+    success_url = reverse_lazy('MAS:set_schedule')
+
+    def test_func(self):
+        return self.request.user.user_type == 'DOCTOR'
+
+    def get(self, request, *args, **kwargs):
+        schedules = Schedule.objects.filter(doctor=request.user.doctor)
+        form = ScheduleForm()
+        return render(request, self.template_name, {
+            'schedules': schedules,
+            'form': form
+        })
+
+    def post(self, request, *args, **kwargs):
+        form = ScheduleForm(request.POST)
+        if form.is_valid():
+            schedule = form.save(commit=False)
+            schedule.doctor = request.user.doctor
+            schedule.save()
+            return redirect(self.success_url)
+        
+        schedules = Schedule.objects.filter(doctor=request.user.doctor)
+        return render(request, self.template_name, {
+            'schedules': schedules,
+            'form': form
+        })
+from django.views.generic import UpdateView, DeleteView
+from django.urls import reverse_lazy
+from .models import Schedule
+
 class ScheduleUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
     model = Schedule
     form_class = ScheduleForm
-    template_name = 'doctors/schedule.html'
-    success_url = reverse_lazy('MAS:doctor_dashboard')
+    template_name = 'doctors/schedule_form.html'
+    success_url = reverse_lazy('MAS:set_schedule')
     
     def test_func(self):
-        return self.request.user.user_type == 'DOCTOR'
-    
-    def get_object(self):
-        return self.request.user.doctor.schedule_set.first()
+        schedule = self.get_object()
+        return self.request.user.user_type == 'DOCTOR' and schedule.doctor.user == self.request.user
 
+class ScheduleDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
+    model = Schedule
+    template_name = 'doctors/schedule_confirm_delete.html'
+    success_url = reverse_lazy('MAS:set_schedule')
+    
+    def test_func(self):
+        schedule = self.get_object()
+        return self.request.user.user_type == 'DOCTOR' and schedule.doctor.user == self.request.user
+    
 class PendingDoctorsListView(LoginRequiredMixin, UserPassesTestMixin, ListView):
     model = Doctor
     template_name = 'admin/verify_doctor.html'
@@ -149,7 +218,7 @@ def doctor_dashboard(request):
     if request.user.user_type != 'DOCTOR':
         raise PermissionDenied
     appointments = Appointment.objects.filter(doctor=request.user.doctor)
-    return render(request, 'doctor/dashboard.html', {'appointments': appointments})
+    return render(request, 'doctors/dashboard.html', {'appointments': appointments})
 
 
 def patient_dashboard(request):

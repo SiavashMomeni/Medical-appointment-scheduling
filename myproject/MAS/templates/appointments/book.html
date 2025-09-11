@@ -8,22 +8,56 @@
                 <h4 class="mb-0">رزرو نوبت جدید</h4>
             </div>
             <div class="card-body">
-                <form method="post">
+                <form method="post" id="appointment-form">
                     {% csrf_token %}
                     <div class="mb-3">
                         <label class="form-label">پزشک</label>
                         {{ form.doctor }}
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">تاریخ و زمان نوبت</label>
-                        {{ form.appointment_time }}
+                        <label class="form-label">تاریخ نوبت</label>
+                        {{ form.appointment_date }}
                     </div>
+                    
+                    {% if form.appointment_time.field.choices %}
+                    <div class="mb-3">
+                        <label class="form-label">زمان‌های موجود</label>
+                        {{ form.appointment_time }}
+                        {% if form.appointment_time.errors %}
+                            <div class="text-danger">{{ form.appointment_time.errors }}</div>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                    
                     <button type="submit" class="btn btn-primary w-100">
-                        <i class="bi bi-calendar-check"></i> رزرو نوبت
+                        <i class="bi bi-calendar-check"></i> 
+                        {% if form.appointment_time.field.choices %}رزرو نوبت{% else %}نمایش زمان‌های موجود{% endif %}
                     </button>
                 </form>
             </div>
         </div>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // وقتی کاربر پزشک یا تاریخ را تغییر می‌دهد، فرم را سابمیت کن
+    const doctorSelect = document.querySelector('#id_doctor');
+    const dateInput = document.querySelector('#id_appointment_date');
+    
+    if (doctorSelect && dateInput) {
+        doctorSelect.addEventListener('change', function() {
+            if (dateInput.value) {
+                document.querySelector('#appointment-form').submit();
+            }
+        });
+        
+        dateInput.addEventListener('change', function() {
+            if (doctorSelect.value) {
+                document.querySelector('#appointment-form').submit();
+            }
+        });
+    }
+});
+</script>
 {% endblock %}

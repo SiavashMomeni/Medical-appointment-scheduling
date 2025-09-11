@@ -1,6 +1,8 @@
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
 from .models import User, Appointment, Schedule, Doctor
+from .services import ScheduleService
+import datetime
 
 class UserRegistrationForm(UserCreationForm):
     class Meta:
@@ -14,20 +16,44 @@ class UserRegistrationForm(UserCreationForm):
         }
 
 class AppointmentForm(forms.ModelForm):
+    appointment_date = forms.DateField(
+        label="تاریخ نوبت",
+        widget=forms.DateInput(attrs={'type': 'date'})
+    )
+    appointment_time = forms.ChoiceField(
+        label="زمان‌های موجود",
+        required=False,
+        choices=[]
+    )
+
     class Meta:
         model = Appointment
-        fields = ['doctor', 'appointment_time']
-        widgets = {
-            'appointment_time': forms.DateTimeInput(attrs={'type': 'datetime-local'}),
-        }
+        fields = ['doctor', 'appointment_date', 'appointment_time']
+
     def __init__(self, *args, **kwargs):
-        user = kwargs.pop('user', None)  # 👈 user رو برداریم
+        user = kwargs.pop('user', None)
         super().__init__(*args, **kwargs)
 
-        # محدود کردن انتخاب دکتر فقط برای کاربرهای patient
         if user and user.user_type == 'PATIENT':
-            self.fields['doctor'].queryset = Doctor.objects.filter(is_verified=True)    
+            self.fields['doctor'].queryset = Doctor.objects.filter(is_verified=True)
 
+        # اگر فرم قبلاً ارسال شده و تاریخ و پزشک انتخاب شده
+        if self.data.get('doctor') and self.data.get('appointment_date'):
+            try:
+                doctor_id = int(self.data.get('doctor'))
+                appointment_date = self.data.get('appointment_date')
+                doctor = Doctor.objects.get(pk=doctor_id)
+                
+                from .services import ScheduleService
+                from datetime import datetime
+                date_obj = datetime.strptime(appointment_date, '%Y-%m-%d').date()
+                
+                slots = ScheduleService.get_available_slots(doctor, date_obj)
+                time_choices = [(s.strftime("%Y-%m-%d %H:%M"), s.strftime("%H:%M")) for s in slots]
+                self.fields['appointment_time'].choices = time_choices
+                
+            except (ValueError, Doctor.DoesNotExist):
+                self.fields['appointment_time'].choices = []
 class ScheduleForm(forms.ModelForm):
     class Meta:
         model = Schedule

@@ -1,11 +1,59 @@
+<!-- doctors/schedule_list.html -->
 {% extends 'base.html' %}
 
 {% block content %}
 <div class="row">
     <div class="col-md-8 offset-md-2">
+        <!-- بخش نمایش برنامه‌های موجود -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h4 class="mb-0">برنامه‌های زمانی شما</h4>
+            </div>
+            <div class="card-body">
+                {% if schedules %}
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>روز هفته</th>
+                                <th>ساعت شروع</th>
+                                <th>ساعت پایان</th>
+                                <th>مدت ویزیت (دقیقه)</th>
+                                <th>عملیات</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for schedule in schedules %}
+                            <tr>
+                                <td>{{ schedule.get_day_of_week_display }}</td>
+                                <td>{{ schedule.start_time }}</td>
+                                <td>{{ schedule.end_time }}</td>
+                                <td>{{ schedule.duration_per_visit }}</td>
+                                <td>
+                                    <a href="{% url 'MAS:edit_schedule' schedule.id %}" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-pencil"></i> ویرایش
+                                    </a>
+                                    <a href="{% url 'MAS:delete_schedule' schedule.id %}" class="btn btn-sm btn-outline-danger">
+                                        <i class="bi bi-trash"></i> حذف
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i> هنوز برنامه زمانی تعریف نکرده‌اید.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- بخش افزودن برنامه جدید -->
         <div class="card">
             <div class="card-header">
-                <h4 class="mb-0">تنظیم برنامه زمانی</h4>
+                <h4 class="mb-0">افزودن برنامه زمانی جدید</h4>
             </div>
             <div class="card-body">
                 <form method="post">
