@@ -14,7 +14,7 @@
                     <h5>{{ doctor.user.get_full_name }}</h5>
                     <p>تخصص: {{ doctor.specializations.all|join:", " }}</p>
                 </div>
-                <a href="{% url 'verify_doctor_detail' doctor.user.id %}" class="btn btn-sm btn-primary">بررسی</a>
+                <a href="{% url 'MAS:verify_doctor_detail' doctor.user.id %}" class="btn btn-sm btn-primary">بررسی</a>
             </div>
             {% empty %}
             <p>هیچ پزشک جدیدی برای تایید وجود ندارد</p>

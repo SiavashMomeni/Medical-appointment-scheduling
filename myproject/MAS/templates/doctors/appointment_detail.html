@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<!-- نمایش پیام‌ها -->
+{% if messages %}
+<div class="container mt-3">
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<div class="row">
+    <div class="col-md-8 offset-md-2">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0">جزئیات نوبت</h4>
+                <small class="text-muted">ID: {{ appointment.id }}</small>
+            </div>
+            <div class="card-body">
+                <!-- اطلاعات نوبت -->
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <strong>بیمار:</strong> {{ appointment.patient.get_full_name }}
+                    </div>
+                    <div class="col-md-6">
+                        <strong>تاریخ و زمان:</strong> {{ appointment.appointment_time|date:"Y/m/d H:i" }}
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <strong>وضعیت:</strong>
+                        <span class="badge bg-{% if appointment.status == 'confirmed' %}success{% elif appointment.status == 'completed' %}info{% elif appointment.status == 'cancelled' %}danger{% else %}warning{% endif %}">
+                            {{ appointment.get_status_display }}
+                        </span>
+                    </div>
+                    <div class="col-md-6">
+                        <strong>تاریخ ایجاد:</strong> {{ appointment.created_at|date:"Y/m/d H:i" }}
+                    </div>
+                </div>
+                
+                <!-- نمایش نتایج -->
+                <div class="mb-3">
+                    <strong>نتایج ویزیت:</strong>
+                    {% if appointment.result %}
+                    <div class="border p-3 mt-2 bg-light">
+                        {{ appointment.result|linebreaks }}
+                    </div>
+                    {% else %}
+                    <div class="text-muted mt-2">هیچ نتیجه‌ای ثبت نشده است.</div>
+                    {% endif %}
+                </div>
+                
+                <!-- فرم ثبت نتایج -->
+                <form method="post" action="{% url 'MAS:save_appointment_result' appointment.id %}">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">ثبت یا ویرایش نتایج ویزیت</label>
+                        <textarea class="form-control" name="result" rows="5" placeholder="نتایج معاینه و توصیه‌ها را اینجا وارد کنید...">{% if appointment.result %}{{ appointment.result }}{% endif %}</textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">ذخیره نتایج</button>
+                    <a href="{% url 'MAS:doctor_dashboard' %}" class="btn btn-secondary">بازگشت به داشبورد</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,4 +1,4 @@
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
 from django.utils.dateparse import parse_datetime
 from django.views.generic import CreateView, ListView, UpdateView
 from django.contrib.auth.views import LoginView, LogoutView
@@ -14,6 +14,8 @@ from django.http import HttpResponseRedirect
 from .models import User, Appointment, Schedule, Doctor, MedicalHistory
 from .forms import UserRegistrationForm, AppointmentForm, ScheduleForm, DoctorVerificationForm
 from .services import AppointmentService
+from django.db.models import Q
+from datetime import datetime, timedelta
 
 class CustomLoginView(LoginView):
     template_name = 'registration/login.html'
@@ -27,13 +29,15 @@ class CustomLogoutView(LogoutView):
 class UserRegistrationView(CreateView):
     form_class = UserRegistrationForm
     template_name = 'registration/register.html'
-    success_url = reverse_lazy('MAS:login')
+    def get_success_url(self):
+        return reverse_lazy('MAS:login')   
+    
 
-    def form_valid(self, form):
-        response = super().form_valid(form)
-        if form.instance.user_type == 'DOCTOR':
-            Doctor.objects.create(user=form.instance)
-        return response
+    # def form_valid(self, form):
+    #     response = super().form_valid(form)
+    #     if form.instance.user_type == 'DOCTOR':
+    #         Doctor.objects.create(user=form.instance)
+    #     return response
 
 class AppointmentCreateView(LoginRequiredMixin, CreateView):
     model = Appointment
@@ -95,6 +99,7 @@ class AppointmentUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView)
 
     def get_queryset(self):
         return Appointment.objects.filter(doctor=self.request.user.doctor)    
+    
 
 class DoctorDashboardView(LoginRequiredMixin, UserPassesTestMixin, ListView):
     model = Appointment
@@ -178,10 +183,11 @@ class DoctorVerificationView(LoginRequiredMixin, UserPassesTestMixin, UpdateView
     model = Doctor
     form_class = DoctorVerificationForm
     template_name = 'admin/verify_doctor_detail.html'
-    success_url = reverse_lazy('pending_doctors')
-    
+    success_url = reverse_lazy('MAS:pending_doctors')
+
     def test_func(self):
         return self.request.user.user_type == 'ADMIN'
+
 
 class MedicalHistoryListView(LoginRequiredMixin, ListView):
     model = MedicalHistory
@@ -215,14 +221,93 @@ def admin_dashboard(request):
 
 
 def doctor_dashboard(request):
-    if request.user.user_type != 'DOCTOR':
-        raise PermissionDenied
-    appointments = Appointment.objects.filter(doctor=request.user.doctor)
-    return render(request, 'doctors/dashboard.html', {'appointments': appointments})
+    # تعیین تاریخ پیش‌فرض (امروز)
+    selected_date = request.GET.get('date', timezone.now().date().isoformat())
+    
+    try:
+        selected_date = datetime.strptime(selected_date, '%Y-%m-%d').date()
+    except ValueError:
+        selected_date = timezone.now().date()
+    
+    # محاسبه تاریخ قبلی و بعدی
+    prev_date = (selected_date - timedelta(days=1)).isoformat()
+    next_date = (selected_date + timedelta(days=1)).isoformat()
+    
+    # فیلتر کردن نوبت‌ها بر اساس تاریخ انتخاب شده
+    appointments = Appointment.objects.filter(
+        doctor=request.user.doctor,
+        appointment_time__date=selected_date
+    ).order_by('appointment_time')
+    
+    context = {
+        'appointments': appointments,
+        'selected_date': selected_date.isoformat(),
+        'prev_date': prev_date,
+        'next_date': next_date,
+    }
+    
+    return render(request, 'doctors/dashboard.html', context)
 
-
+@login_required
 def patient_dashboard(request):
-    if request.user.user_type != 'PATIENT':
-        raise PermissionDenied
-    appointments = Appointment.objects.filter(patient=request.user)
-    return render(request, 'appointments/list.html', {'appointments': appointments})
+    # دریافت نوبت‌های بیمار
+    appointments = Appointment.objects.filter(
+        patient=request.user
+    ).order_by('-appointment_time')
+    
+    return render(request, 'appointments/list.html', {
+        'appointments': appointments
+    })
+
+def save_appointment_result(request, pk):
+    # بررسی کنید که کاربر واقعاً یک پزشک است
+    if not hasattr(request.user, 'doctor'):
+        # messages.error(request, 'شما دسترسی لازم برای این عملیات را ندارید.')
+        return redirect('MAS:home')
+    
+    appointment = get_object_or_404(Appointment, pk=pk, doctor=request.user.doctor)
+    
+    if request.method == 'POST':
+        result = request.POST.get('result', '')
+        print(f"دریافت نتیجه: {result}")  # برای دیباگ
+        
+        # ذخیره نتایج
+        appointment.result = result
+        appointment.save()
+        
+        print(f"نتایج ذخیره شد: {appointment.result}")  # برای دیباگ
+        # messages.success(request, 'نتایج با موفقیت ذخیره شد.')
+    
+    return redirect('MAS:appointment_detail', pk=pk)
+def complete_appointment(request, pk):
+    appointment = get_object_or_404(Appointment, pk=pk, doctor=request.user.doctor)
+    
+    if appointment.status in ['pending', 'confirmed']:
+        appointment.status = 'completed'
+        appointment.save()
+    
+    return redirect('MAS:doctor_dashboard')
+
+def cancel_appointment(request, pk):
+    appointment = get_object_or_404(Appointment, pk=pk, doctor=request.user.doctor)
+    
+    if appointment.status in ['pending', 'confirmed']:
+        appointment.status = 'cancelled'
+        appointment.save()
+        # messages.success(request, 'نوبت با موفقیت لغو شد.')
+
+    
+    return redirect('MAS:doctor_dashboard')
+
+def appointment_detail(request, pk):
+    appointment = get_object_or_404(Appointment, pk=pk, doctor=request.user.doctor)
+    return render(request, 'doctors/appointment_detail.html', {'appointment': appointment})
+
+@login_required
+def patient_appointment_detail(request, pk):
+    # فقط نوبت‌های مربوط به بیمار لاگین شده را نشان بده
+    appointment = get_object_or_404(Appointment, pk=pk, patient=request.user)
+    
+    return render(request, 'appointments/appointment_detail.html', {
+        'appointment': appointment
+    })

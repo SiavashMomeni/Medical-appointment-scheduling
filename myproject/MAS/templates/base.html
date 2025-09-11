@@ -30,76 +30,78 @@
         }
     </style>
 </head>
-<body>
-    <nav class="navbar navbar-expand-lg navbar-dark mb-4">
-        <div class="container">
-            <a class="navbar-brand" href="{% url 'MAS:home' %}">
-                <i class="bi bi-calendar-check"></i> سامانه نوبت‌گیری پزشکی
-            </a>
-            <div class="collapse navbar-collapse">
-                <ul class="navbar-nav me-auto">
-                    {% if user.is_authenticated %}
-                        {% if user.user_type == 'PATIENT' %}
+<body class="d-flex flex-column min-vh-100">
+     <nav class="navbar navbar-expand-lg navbar-dark mb-4">
+            <div class="container">
+                <a class="navbar-brand" href="{% url 'MAS:home' %}">
+                    <i class="bi bi-calendar-check"></i> سامانه نوبت‌گیری پزشکی
+                </a>
+                <div class="collapse navbar-collapse">
+                    <ul class="navbar-nav me-auto">
+                        {% if user.is_authenticated %}
+                            {% if user.user_type == 'PATIENT' %}
+                                <li class="nav-item">
+                                    <a class="nav-link" href="{% url 'MAS:book_appointment' %}">
+                                        <i class="bi bi-plus-circle"></i> رزرو نوبت جدید
+                                    </a>
+                                </li>
+                            {% elif user.user_type == 'DOCTOR' %}
+                                <li class="nav-item">
+                                    <a class="nav-link" href="{% url 'MAS:doctor_dashboard' %}">
+                                        <i class="bi bi-speedometer2"></i> داشبورد پزشک
+                                    </a>
+                                </li>
+                            {% elif user.user_type == 'ADMIN' %}
+                                <li class="nav-item">
+                                    <a class="nav-link" href="{% url 'MAS:pending_doctors' %}">
+                                        <i class="bi bi-person-check"></i> تایید پزشکان
+                                    </a>
+                                </li>
+                            {% endif %}
+                        {% endif %}
+                    </ul>
+                    <ul class="navbar-nav">
+                        {% if user.is_authenticated %}
                             <li class="nav-item">
-                                <a class="nav-link" href="{% url 'MAS:book_appointment' %}">
-                                    <i class="bi bi-plus-circle"></i> رزرو نوبت جدید
+                                <a class="nav-link" href="#">
+                                    <i class="bi bi-person-circle"></i> {{ user.get_full_name }}
                                 </a>
                             </li>
-                        {% elif user.user_type == 'DOCTOR' %}
                             <li class="nav-item">
-                                <a class="nav-link" href="{% url 'MAS:doctor_dashboard' %}">
-                                    <i class="bi bi-speedometer2"></i> داشبورد پزشک
+                                <a href="{% url 'MAS:logout' %}" onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
+                                    <i class="bi bi-box-arrow-left"></i> خروج
+                                </a>
+                                <form id="logout-form" action="{% url 'MAS:logout' %}" method="post" style="display: none;">
+                                    {% csrf_token %}
+                                </form>  
+                            
+                            </li>
+                        {% else %}
+                            <li class="nav-item">
+                                <a class="nav-link" href="{% url 'MAS:login' %}">
+                                    <i class="bi bi-box-arrow-in-right"></i> ورود
                                 </a>
                             </li>
-                        {% elif user.user_type == 'ADMIN' %}
                             <li class="nav-item">
-                                <a class="nav-link" href="{% url 'MAS:pending_doctors' %}">
-                                    <i class="bi bi-person-check"></i> تایید پزشکان
+                                <a class="nav-link" href="{% url 'MAS:register' %}">
+                                    <i class="bi bi-person-plus"></i> ثبت نام
                                 </a>
                             </li>
                         {% endif %}
-                    {% endif %}
-                </ul>
-                <ul class="navbar-nav">
-                    {% if user.is_authenticated %}
-                        <li class="nav-item">
-                            <a class="nav-link" href="#">
-                                <i class="bi bi-person-circle"></i> {{ user.get_full_name }}
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a href="{% url 'MAS:logout' %}" onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
-                                <i class="bi bi-box-arrow-left"></i> خروج
-                            </a>
-                            <form id="logout-form" action="{% url 'MAS:logout' %}" method="post" style="display: none;">
-                                  {% csrf_token %}
-                            </form>  
-                          
-                        </li>
-                    {% else %}
-                        <li class="nav-item">
-                            <a class="nav-link" href="{% url 'MAS:login' %}">
-                                <i class="bi bi-box-arrow-in-right"></i> ورود
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="{% url 'MAS:register' %}">
-                                <i class="bi bi-person-plus"></i> ثبت نام
-                            </a>
-                        </li>
-                    {% endif %}
-                </ul>
+                    </ul>
+                </div>
             </div>
-        </div>
-    </nav>
-
+        </nav>
+    <main class="flex-grow-1 container py-4">
+       
+    
     <div class="container">
         {% block content %}{% endblock %}
     </div>
-
-    <footer class="bg-light text-center py-3 mt-5">
+    </main>
+     <footer class="bg-light text-center py-3 mt-auto">
         <div class="container">
-            <p class="mb-0">سامانه نوبت‌گیری پزشکی &copy; ۲۰۲۳</p>
+            <p class="mb-0">سامانه نوبت‌گیری پزشکی پروژه OOD Project - SUT &copy; 2025</p>
         </div>
     </footer>
 

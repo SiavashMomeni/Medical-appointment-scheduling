@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 offset-md-2">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0">جزئیات نوبت</h4>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <strong>پزشک:</strong>  {{ appointment.doctor }}
+                    </div>
+                    <div class="col-md-6">
+                        <strong>تخصص پزشک:</strong>                      
+                        {% for spec in appointment.doctor.specializations.all %}
+                            <span class="badge bg-info">{{ spec.name }}</span>
+                        {% empty %}
+                            <span class="text-muted">ثبت نشده</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <strong>تاریخ و زمان:</strong> {{ appointment.appointment_time|date:"Y/m/d H:i" }}
+                    </div>
+                    <div class="col-md-6">
+                        <strong>وضعیت:</strong>
+                        <span class="badge bg-{% if appointment.status == 'confirmed' %}success{% elif appointment.status == 'completed' %}info{% elif appointment.status == 'cancelled' %}danger{% else %}warning{% endif %}">
+                            {{ appointment.get_status_display }}
+                        </span>
+                    </div>
+                </div>
+                
+                {% if appointment.result %}
+                <div class="mb-3">
+                    <strong>نتایج ویزیت:</strong>
+                    <div class="border p-3 mt-2 bg-light">
+                        {{ appointment.result|linebreaks }}
+                    </div>
+                </div>
+                {% else %}
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i> هنوز نتایج ویزیت توسط پزشک ثبت نشده است.
+                </div>
+                {% endif %}
+                
+                <a href="{% url 'MAS:patient_dashboard' %}" class="btn btn-secondary">بازگشت به داشبورد</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -58,37 +58,45 @@ class ScheduleService:
     @staticmethod
     def get_available_slots(doctor, date):
         """
-        دریافت زمان‌های خالی پزشک در تاریخ مشخص
+        دریافت زمان‌های خالی پزشک در تاریخ مشخص با در نظر گرفتن نوبت‌های رزرو شده
         """
         # دریافت برنامه زمانی پزشک در آن تاریخ
+        day_of_week = date.strftime('%w')  # '0' یکشنبه، '1' دوشنبه، ..., '6' شنبه
         schedules = Schedule.objects.filter(
             doctor=doctor,
-            day_of_week=date.strftime('%w')  # یا منطق مشابه برای تطبیق روز
+            day_of_week=day_of_week
         )
         
+        if not schedules.exists():
+            return []
+        
         # دریافت نوبت‌های رزرو شده در آن تاریخ
-        appointments = Appointment.objects.filter(
+        start_of_day = timezone.make_aware(datetime.combine(date, datetime.min.time()))
+        end_of_day = timezone.make_aware(datetime.combine(date, datetime.max.time()))
+        
+        booked_appointments = Appointment.objects.filter(
             doctor=doctor,
-            appointment_time__date=date,
+            appointment_time__range=(start_of_day, end_of_day),
             status__in=['pending', 'confirmed']
         )
+        
+        # تبدیل نوبت‌های رزرو شده به لیست زمان‌ها برای بررسی راحت‌تر
+        booked_times = [apt.appointment_time for apt in booked_appointments]
         
         # تولید زمان‌های ممکن و فیلتر کردن زمان‌های occupied
         available_slots = []
         for schedule in schedules:
-            # استفاده از datetime که import شده
-            current_time = datetime.combine(date, schedule.start_time)
-            end_time = datetime.combine(date, schedule.end_time)
+            current_time = timezone.make_aware(datetime.combine(date, schedule.start_time))
+            end_time = timezone.make_aware(datetime.combine(date, schedule.end_time))
             
-            
-            while current_time < end_time:
+            while current_time + timedelta(minutes=schedule.duration_per_visit) <= end_time:
                 # چک کردن آیا این زمان قبلاً رزرو شده
-                is_occupied = any(
-                    apt.appointment_time.time() == current_time.time()
-                    for apt in appointments
+                is_booked = any(
+                    abs((booked_time - current_time).total_seconds()) < 60  # اختلاف کمتر از 1 دقیقه
+                    for booked_time in booked_times
                 )
                 
-                if not is_occupied:
+                if not is_booked:
                     available_slots.append(current_time)
                 
                 current_time += timedelta(minutes=schedule.duration_per_visit)

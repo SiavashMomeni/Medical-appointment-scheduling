@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card mb-3">
+            <div class="card-header">
+                <h4 class="mb-0">تأیید پزشک: {{ object.user.get_full_name }}</h4>
+            </div>
+            <div class="card-body">
+                <!-- اطلاعات عمومی کاربر -->
+                <h5 class="mb-3">مشخصات کاربری</h5>
+                <ul class="list-group mb-4">
+                    <li class="list-group-item"><strong>نام کاربری:</strong> {{ object.user.username }}</li>
+                    <li class="list-group-item"><strong>ایمیل:</strong> {{ object.user.email }}</li>
+                    <li class="list-group-item"><strong>شماره تماس:</strong> {{ object.user.phone_number }}</li>
+                    <li class="list-group-item"><strong>کد ملی:</strong> {{ object.user.national_id }}</li>
+                </ul>
+
+                <!-- اطلاعات پزشکی -->
+                <h5 class="mb-3">اطلاعات پزشکی</h5>
+                <ul class="list-group mb-4">
+                    <li class="list-group-item"><strong>شماره نظام پزشکی:</strong> {{ object.license_number }}</li>
+                    <li class="list-group-item">
+                        <strong>تخصص‌ها:</strong> 
+                        {% for spec in object.specializations.all %}
+                            <span class="badge bg-info">{{ spec.name }}</span>
+                        {% empty %}
+                            <span class="text-muted">ثبت نشده</span>
+                        {% endfor %}
+                    </li>
+                </ul>
+
+                <!-- فرم تأیید -->
+                <form method="post">
+                    {% csrf_token %}
+                    {{ form.as_p }}
+                    <button type="submit" class="btn btn-success w-100 mt-3">
+                        <i class="bi bi-check2-circle"></i> تأیید پزشک
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -54,19 +54,43 @@ class User(AbstractUser):
 class Specialization(models.Model):
     name = models.CharField(max_length=100)
     description = models.TextField()
+    def __str__(self):
+        return self.name   #
 
 class Doctor(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, primary_key=True)
     specializations = models.ManyToManyField(Specialization)
     license_number = models.CharField(max_length=50)
     is_verified = models.BooleanField(default=False)
+    def __str__(self):
+        return f"دکتر {self.user.get_full_name()} - {self.license_number}"  
+      
 
 class Schedule(models.Model):
+    MONDAY = 1
+    TUESDAY = 2
+    WEDNESDAY = 3
+    THURSDAY = 4
+    FRIDAY = 5
+    SATURDAY = 6
+    SUNDAY = 0
+    
+    DAYS_OF_WEEK = [
+        (MONDAY, 'دوشنبه'),
+        (TUESDAY, 'سه شنبه'),
+        (WEDNESDAY, 'چهارشنبه'),
+        (THURSDAY, 'پنجشنبه'),
+        (FRIDAY, 'جمعه'),
+        (SATURDAY, 'شنبه'),
+        (SUNDAY, 'یکشنبه'),
+    ]
     doctor = models.ForeignKey(Doctor, on_delete=models.CASCADE)
     day_of_week = models.PositiveSmallIntegerField()  # 0=Sunday, 1=Monday, etc.
     start_time = models.TimeField()
     end_time = models.TimeField()
-    duration_per_visit = models.PositiveSmallIntegerField(default=30)  # in minutes
+    duration_per_visit = models.PositiveSmallIntegerField(default=30)
+    def __str__(self):
+        return f"{self.get_day_of_week_display()} - {self.start_time} تا {self.end_time}"  # in minutes
 
 class Appointment(models.Model):
     STATUS_CHOICES = (
@@ -80,7 +104,9 @@ class Appointment(models.Model):
     schedule = models.ForeignKey(Schedule, on_delete=models.CASCADE)
     appointment_time = models.DateTimeField()
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='PENDING')
-    notes = models.TextField(blank=True)
+        # اضافه کردن فیلد result    
+    result = models.TextField(blank=True, null=True, verbose_name='نتایج ویزیت')
+    
 
 class MedicalHistory(models.Model):
     appointment = models.OneToOneField(Appointment, on_delete=models.CASCADE)

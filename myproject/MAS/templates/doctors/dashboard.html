@@ -6,13 +6,32 @@
         <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <h4 class="mb-0">داشبورد پزشک - دکتر {{ user.get_full_name }}</h4>
-                <a href="{% url 'MAS:set_schedule' %}" class="btn btn-outline-primary">
-                    <i class="bi bi-calendar-event"></i> تنظیم برنامه زمانی
-                </a>
+                <div>
+                    <a href="{% url 'MAS:set_schedule' %}" class="btn btn-outline-primary me-2">
+                        <i class="bi bi-calendar-event"></i> تنظیم برنامه زمانی
+                    </a>
+                    <a href="?date={{ prev_date }}" class="btn btn-outline-secondary me-2">
+                        <i class="bi bi-chevron-right"></i> روز قبل
+                    </a>
+                    <a href="?date={{ next_date }}" class="btn btn-outline-secondary">
+                        روز بعد <i class="bi bi-chevron-left"></i>
+                    </a>
+                </div>
             </div>
             <div class="card-body">
-                <h5 class="card-title">نوبت‌های امروز</h5>
-                
+                <!-- فرم انتخاب تاریخ -->
+                <div class="row mb-4">
+                    <div class="col-md-4">
+                        <form method="get" class="d-flex">
+                            <input type="date" name="date" class="form-control me-2" value="{{ selected_date }}">
+                            <button type="submit" class="btn btn-primary">نمایش</button>
+                        </form>
+                    </div>
+                    <div class="col-md-8 d-flex align-items-center">
+                        <h5 class="mb-0">نوبت‌های تاریخ {{ selected_date|date:"Y/m/d" }}</h5>
+                    </div>
+                </div>
+
                 <div class="table-responsive">
                     <table class="table table-hover">
                         <thead>
@@ -29,19 +48,29 @@
                                 <td>{{ appointment.appointment_time|time }}</td>
                                 <td>{{ appointment.patient.get_full_name }}</td>
                                 <td>
-                                    <span class="badge bg-{% if appointment.status == 'CONFIRMED' %}success{% else %}warning{% endif %}">
+                                    <span class="badge bg-{% if appointment.status == 'confirmed' %}success{% elif appointment.status == 'completed' %}info{% elif appointment.status == 'cancelled' %}danger{% else %}warning{% endif %}">
                                         {{ appointment.get_status_display }}
                                     </span>
                                 </td>
                                 <td>
-                                    <a href="#" class="btn btn-sm btn-outline-primary">
-                                        <i class="bi bi-journal-medical"></i> ثبت نتیجه
-                                    </a>
+                                    <div class="btn-group">
+                                        {% if appointment.status == 'pending' or appointment.status == 'confirmed' %}
+                                        <a href="{% url 'MAS:complete_appointment' appointment.id %}" class="btn btn-sm btn-success">
+                                            <i class="bi bi-check-circle"></i> تکمیل
+                                        </a>
+                                        <a href="{% url 'MAS:cancel_appointment' appointment.id %}" class="btn btn-sm btn-danger">
+                                            <i class="bi bi-x-circle"></i> لغو
+                                        </a>
+                                        {% endif %}
+                                        <a href="{% url 'MAS:appointment_detail' appointment.id %}" class="btn btn-sm btn-info">
+                                            <i class="bi bi-info-circle"></i> جزئیات
+                                        </a>
+                                    </div>
                                 </td>
                             </tr>
                             {% empty %}
                             <tr>
-                                <td colspan="4" class="text-center">هیچ نوبتی برای امروز ثبت نشده است</td>
+                                <td colspan="4" class="text-center">هیچ نوبتی برای این تاریخ ثبت نشده است</td>
                             </tr>
                             {% endfor %}
                         </tbody>

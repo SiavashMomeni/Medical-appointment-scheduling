@@ -2,21 +2,118 @@
 
 {% block content %}
 <div class="row justify-content-center">
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header">
-                <h4 class="mb-0">ثبت‌نام در سامانه</h4>
+    <div class="col-lg-8 col-md-10">
+        <div class="card shadow-lg border-0 rounded-3">
+            <div class="card-header bg-primary text-white text-center py-3">
+                <h4 class="mb-0"><i class="bi bi-person-plus"></i> ثبت‌نام در سامانه</h4>
             </div>
-            <div class="card-body">
-                <form method="post">
+            <div class="card-body p-4">
+                <form method="post" novalidate>
                     {% csrf_token %}
-                    {{ form.as_p }}
-                    <button type="submit" class="btn btn-primary w-100 mt-3">
-                        <i class="bi bi-person-plus"></i> ثبت‌نام
+                    {{ form.non_field_errors }}
+
+                    <!-- ردیف اول -->
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            {{ form.username.label_tag }}<br>
+                            {{ form.username }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            {{ form.email.label_tag }}<br>
+                            {{ form.email }}
+                        </div>
+                    </div>
+
+                    <!-- ردیف دوم -->
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            {{ form.first_name.label_tag }}<br>
+                            {{ form.first_name }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            {{ form.last_name.label_tag }}<br>
+                            {{ form.last_name }}
+                        </div>
+                    </div>
+
+                    <!-- ردیف سوم -->
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            {{ form.phone_number.label_tag }}<br>
+                            {{ form.phone_number }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            {{ form.national_id.label_tag }}<br>
+                            {{ form.national_id }}
+                        </div>
+                    </div>
+
+                    <!-- ردیف چهارم -->
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            {{ form.user_type.label_tag }}<br>
+                            {{ form.user_type }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <!-- جای خالی برای تقارن -->
+                        </div>
+                    </div>
+
+                    <!-- فیلدهای مخصوص پزشک -->
+                    <div id="doctor-fields" style="display:none;">
+                        <hr>
+                        <h6 class="text-primary mb-3"><i class="bi bi-hospital"></i> اطلاعات پزشک</h6>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                {{ form.license_number.label_tag }}<br>
+                                {{ form.license_number }}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                {{ form.specializations.label_tag }}<br>
+                                {{ form.specializations }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr>
+                    <!-- پسورد -->
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            {{ form.password1.label_tag }}<br>
+                            {{ form.password1 }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            {{ form.password2.label_tag }}<br>
+                            {{ form.password2 }}
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 mt-3 py-2">
+                        <i class="bi bi-check-circle"></i> ثبت‌نام
                     </button>
                 </form>
             </div>
         </div>
     </div>
 </div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const userType = document.getElementById("id_user_type");
+    const doctorFields = document.getElementById("doctor-fields");
+
+    function toggleDoctorFields() {
+        if (userType && userType.value === "DOCTOR") {
+            doctorFields.style.display = "block";
+        } else {
+            doctorFields.style.display = "none";
+        }
+    }
+
+    if (userType) {
+        userType.addEventListener("change", toggleDoctorFields);
+        toggleDoctorFields();
+    }
+});
+</script>
 {% endblock %}

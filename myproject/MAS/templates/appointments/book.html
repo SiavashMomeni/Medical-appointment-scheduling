@@ -27,6 +27,10 @@
                             <div class="text-danger">{{ form.appointment_time.errors }}</div>
                         {% endif %}
                     </div>
+                    {% else %}
+                    <div class="alert alert-info">
+                        لطفاً ابتدا پزشک و تاریخ را انتخاب کنید تا زمان‌های موجود نمایش داده شوند.
+                    </div>
                     {% endif %}
                     
                     <button type="submit" class="btn btn-primary w-100">
@@ -41,22 +45,19 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    // وقتی کاربر پزشک یا تاریخ را تغییر می‌دهد، فرم را سابمیت کن
     const doctorSelect = document.querySelector('#id_doctor');
     const dateInput = document.querySelector('#id_appointment_date');
     
     if (doctorSelect && dateInput) {
-        doctorSelect.addEventListener('change', function() {
-            if (dateInput.value) {
+        // وقتی کاربر پزشک یا تاریخ را تغییر می‌دهد، فرم را سابمیت کن
+        const handleChange = function() {
+            if (doctorSelect.value && dateInput.value) {
                 document.querySelector('#appointment-form').submit();
             }
-        });
+        };
         
-        dateInput.addEventListener('change', function() {
-            if (doctorSelect.value) {
-                document.querySelector('#appointment-form').submit();
-            }
-        });
+        doctorSelect.addEventListener('change', handleChange);
+        dateInput.addEventListener('change', handleChange);
     }
 });
 </script>

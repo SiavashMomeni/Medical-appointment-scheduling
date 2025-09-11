@@ -12,6 +12,11 @@ urlpatterns  = [
     # بیماران
     path('appointments/book/', views.AppointmentCreateView.as_view(), name='book_appointment'),
     path('appointments/', views.AppointmentListView.as_view(), name='appointment_list'),
+    path('appointment/<int:pk>/complete/', views.complete_appointment, name='complete_appointment'),
+    path('appointment/<int:pk>/cancel/', views.cancel_appointment, name='cancel_appointment'),
+    path('appointment/<int:pk>/detail/', views.appointment_detail, name='appointment_detail'),
+    path('appointment/<int:pk>/result/', views.save_appointment_result, name='save_appointment_result'),
+    path('patient/appointment/<int:pk>/', views.patient_appointment_detail, name='patient_appointment_detail'),
     
     # پزشکان
     path('doctor/schedule/', views.ScheduleListCreateView.as_view(), name='set_schedule'),

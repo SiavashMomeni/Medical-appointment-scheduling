@@ -1,17 +1,50 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<div class="container">
-    <h2>داشبورد بیمار</h2>
-    <a href="{% url 'MAS:book_appointment' %}" class="btn btn-primary mb-3">نوبت جدید</a>
-    <div class="list-group">
-        {% for appt in appointments %}
-        <div class="list-group-item">
-            <h5>پزشک: {{ appt.doctor.user.get_full_name }}</h5>
-            <p>تاریخ: {{ appt.appointment_time|date }} ساعت {{ appt.appointment_time|time }}</p>
-            <p>وضعیت: {{ appt.get_status_display }}</p>
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0">داشبورد بیمار - {{ user.get_full_name }}</h4>
+            </div>
+            <div class="card-body">
+                <h5 class="card-title">نوبت‌های من</h5>
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>تاریخ و زمان</th>
+                                <th>پزشک</th>
+                                <th>وضعیت</th>
+                                <th>عملیات</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for appointment in appointments %}
+                            <tr>
+                                <td>{{ appointment.appointment_time|date:"Y/m/d H:i" }}</td>
+                                <td> {{ appointment.doctor }}</td>
+                                <td>
+                                    <span class="badge bg-{% if appointment.status == 'confirmed' %}success{% elif appointment.status == 'completed' %}info{% elif appointment.status == 'cancelled' %}danger{% else %}warning{% endif %}">
+                                        {{ appointment.get_status_display }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <a href="{% url 'MAS:patient_appointment_detail' appointment.id %}" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-eye"></i> مشاهده جزئیات
+                                    </a>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center">هیچ نوبتی ثبت نشده است</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </div>
-        {% endfor %}
     </div>
 </div>
 {% endblock %}
